@@ -1,5 +1,7 @@
 # Zonificación Sísmica CR2025 — Provisional
 
+<img width="1017" height="451" alt="image" src="https://github.com/user-attachments/assets/bf570d8a-fde2-4b64-bd1f-387834e2d6e8" />
+
 Repositorio preparado para publicar el visor interactivo con GitHub Pages.
 
 ## Sitio web
