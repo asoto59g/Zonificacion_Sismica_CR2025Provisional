@@ -6,6 +6,8 @@ Repositorio preparado para publicar el visor interactivo con GitHub Pages.
 
 ## Sitio web
 
+https://asoto59g.github.io/Zonificacion_Sismica_CR2025Provisional/
+
 La página principal está en [`index.html`](./index.html). La capa liviana usada por el visor está en
 [`data/zonificacion_distritos_4326_simplificada.geojson`](./data/zonificacion_distritos_4326_simplificada.geojson).
 
