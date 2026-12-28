@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zonificación sísmica provisional — Costa Rica</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    html, body, #map { height: 100%; margin: 0; }
+    body { font-family: Arial, sans-serif; }
+    .topbar {
+      position: absolute; z-index: 1000; top: 12px; left: 52px;
+      background: rgba(255,255,255,.96); border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.35); padding: 10px 14px;
+      max-width: 650px;
+    }
+    .topbar h1 { margin: 0 0 3px; font-size: 18px; }
+    .topbar div { font-size: 12px; color: #6a1b1b; font-weight: bold; }
+    .legend {
+      background: rgba(255,255,255,.94); padding: 10px 12px;
+      border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,.35);
+      line-height: 22px;
+    }
+    .legend i { width: 18px; height: 18px; float: left; margin-right: 8px;
+      border: 1px solid #555; opacity: .82; }
+    .warning {
+      background: #fff2a8; color: #7a1f1f; padding: 10px 12px;
+      border: 2px solid #c79a00; border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.35); max-width: 440px;
+      font-size: 12px; font-weight: bold;
+    }
+    .opacity-control {
+      background: rgba(255,255,255,.94); padding: 8px 10px;
+      border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,.35);
+      font-size: 12px;
+    }
+    .leaflet-popup-content { font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <div class="topbar">
+    <h1>Zonificación sísmica provisional — Costa Rica (2025)</h1>
+    <div>INFORMACIÓN PROVISIONAL · Consultar el Código Sísmico oficial vigente antes de diseñar o construir</div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const colors = {
+      Z1: '#55B948', Z2: '#FFF200', Z3: '#F7941D',
+      Z4: '#EF4136', Z5: '#8B1A1A', 'Sin dato': '#BDBDBD'
+    };
+
+    const map = L.map('map', { zoomControl: true }).setView([9.63, -84.25], 8);
+
+    const googleHybrid = L.tileLayer(
+      'https://mt{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}',
+      {
+        subdomains: '0123',
+        maxZoom: 21,
+        attribution: '&copy; Google'
+      }
+    ).addTo(map);
+
+    const googleSatellite = L.tileLayer(
+      'https://mt{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}',
+      { subdomains: '0123', maxZoom: 21, attribution: '&copy; Google' }
+    );
+
+    L.control.layers(
+      { 'Google Satellite Hybrid': googleHybrid, 'Google Satellite': googleSatellite },
+      null,
+      { position: 'topright', collapsed: true }
+    ).addTo(map);
+
+    let zoningLayer;
+
+    function styleFeature(feature) {
+      const zone = feature.properties.Zona_sismica || 'Sin dato';
+      return {
+        fillColor: colors[zone] || colors['Sin dato'],
+        weight: 0.55,
+        opacity: 0.9,
+        color: '#333333',
+        fillOpacity: 0.68
+      };
+    }
+
+    function popupText(properties) {
+      return `<strong>${properties.Nomb_ugep || ''} / ${properties.Nomb_ugec || ''}</strong><br>
+        Distrito: ${properties.Nomb_uged || '—'}<br>
+        Código: ${properties.Cod_uged || '—'}<br>
+        Zona sísmica: <strong>${properties.Zona_sismica || 'Sin dato'}</strong><br>
+        <em>Provisional</em>`;
+    }
+
+    fetch('./data/zonificacion_distritos_4326_simplificada.geojson')
+      .then(response => {
+        if (!response.ok) throw new Error(`No se pudo cargar la capa (${response.status})`);
+        return response.json();
+      })
+      .then(data => {
+        zoningLayer = L.geoJSON(data, {
+          style: styleFeature,
+          onEachFeature(feature, layer) {
+            layer.bindPopup(popupText(feature.properties));
+            layer.on({
+              mouseover(e) {
+                e.target.setStyle({ weight: 2, color: '#ffffff', fillOpacity: 0.82 });
+                e.target.bringToFront();
+              },
+              mouseout(e) {
+                zoningLayer.resetStyle(e.target);
+              }
+            });
+          }
+        }).addTo(map);
+        map.fitBounds(zoningLayer.getBounds(), { padding: [20, 20] });
+      })
+      .catch(error => alert(error.message));
+
+    const legend = L.control({ position: 'bottomright' });
+    legend.onAdd = function() {
+      const div = L.DomUtil.create('div', 'legend');
+      div.innerHTML = '<strong>Zonas sísmicas</strong><br>';
+      Object.keys(colors).forEach(zone => {
+        div.innerHTML += `<i style="background:${colors[zone]}"></i>${zone}<br>`;
+      });
+      return div;
+    };
+    legend.addTo(map);
+
+    const warning = L.control({ position: 'bottomleft' });
+    warning.onAdd = function() {
+      const div = L.DomUtil.create('div', 'warning');
+      div.innerHTML = 'INFORMACIÓN PROVISIONAL<br>Debe consultarse el Código Sísmico oficial vigente y confirmado para verificar esta zonificación antes de diseñar o construir.';
+      return div;
+    };
+    warning.addTo(map);
+
+    const opacityControl = L.control({ position: 'topleft' });
+    opacityControl.onAdd = function() {
+      const div = L.DomUtil.create('div', 'opacity-control');
+      div.innerHTML = 'Opacidad provisional<br><input id="opacity" type="range" min="0" max="100" value="68">';
+      L.DomEvent.disableClickPropagation(div);
+      div.querySelector('#opacity').addEventListener('input', e => {
+        if (!zoningLayer) return;
+        zoningLayer.setStyle({
+          fillOpacity: Number(e.target.value) / 100
+        });
+      });
+      return div;
+    };
+    opacityControl.addTo(map);
+  </script>
+</body>
+</html>

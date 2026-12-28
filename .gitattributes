@@ -1,0 +1,4 @@
+data/Distritos2025.geojson filter=lfs diff=lfs merge=lfs -text
+data/Zonificacion_Sismica_Distritos_2025_PROVISIONAL.geojson filter=lfs diff=lfs merge=lfs -text
+data/Zonificacion_Sismica_Distritos_2025_PROVISIONAL.gpkg filter=lfs diff=lfs merge=lfs -text
+*.pdf filter=lfs diff=lfs merge=lfs -text
